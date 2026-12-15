@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "A modern neumorphic basic and scientific calculator with a custom safe math engine.",
   "scripts": {
-    "test": "node --test tests/"
+    "test": "node --test tests/*.test.js"
   },
   "keywords": [
     "calculator",
