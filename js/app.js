@@ -126,4 +126,70 @@
   ui.renderHistory(history);
   ui.setHistoryOpen(historyOpen);
   ui.renderDisplay();
+
+  // Full keyboard support
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.altKey) return;
+
+    // Ctrl+C copies raw result when no text is highlighted
+    if (e.ctrlKey) {
+      if (e.key.toLowerCase() === 'c' && !window.getSelection().toString()) {
+        e.preventDefault();
+        ui.copyResult();
+      }
+      return;
+    }
+
+    var key = e.key;
+
+    if (key >= '0' && key <= '9') {
+      e.preventDefault();
+      ui.handleAction('digit', key);
+      ui.flashKey(key);
+    } else if (key === '.') {
+      e.preventDefault();
+      ui.handleAction('decimal', '.');
+      ui.flashKey('.');
+    } else if (key === '+' || key === '-' || key === '*' || key === '/' || key === '^') {
+      e.preventDefault();
+      ui.handleAction('op', key);
+      ui.flashKey(key);
+    } else if (key === '%' || key === '!') {
+      e.preventDefault();
+      ui.handleAction('postfix', key);
+      ui.flashKey(key);
+    } else if (key === '(' || key === ')') {
+      e.preventDefault();
+      ui.handleAction('paren', key);
+      ui.flashKey(key);
+    } else if (key === 'Enter' || key === '=') {
+      e.preventDefault();
+      ui.handleAction('equals');
+      ui.flashKey('Enter');
+    } else if (key === 'Backspace') {
+      e.preventDefault();
+      ui.handleAction('delete');
+      ui.flashKey('Backspace');
+    } else if (key === 'Escape') {
+      e.preventDefault();
+      if (historyOpen && window.innerWidth < 980) {
+        historyOpen = false;
+        Storage.setItem('historyOpen', false);
+        ui.setHistoryOpen(false);
+      } else {
+        ui.handleAction('clear');
+        ui.flashKey('Escape');
+      }
+    } else if (key.toLowerCase() === 'h') {
+      e.preventDefault();
+      historyOpen = !historyOpen;
+      Storage.setItem('historyOpen', historyOpen);
+      ui.setHistoryOpen(historyOpen);
+    } else if (key.toLowerCase() === 's') {
+      e.preventDefault();
+      scientificMode = !scientificMode;
+      Storage.setItem('scientific', scientificMode);
+      ui.setScientificMode(scientificMode);
+    }
+  });
 }());
