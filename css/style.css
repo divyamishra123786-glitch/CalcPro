@@ -27,6 +27,28 @@
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+[data-theme="dark"] {
+  --bg: #1e2230;
+  --surface: #1e2230;
+  --shadow-light: #2a2f42;
+  --shadow-dark: #13151f;
+  --text: #e6e9f2;
+  --text-muted: #9ca6bd;
+  --accent: #60a5fa;
+  --accent-end: #3b82f6;
+  --accent-text: #0f172a;
+  --danger: #f87171;
+  --display-bg: #181b27;
+}
+
+[data-theme="dark"] .icon-sun {
+  display: block;
+}
+
+[data-theme="dark"] .icon-moon {
+  display: none;
+}
+
 *,
 *::before,
 *::after {

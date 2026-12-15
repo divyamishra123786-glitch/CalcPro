@@ -16,6 +16,19 @@
   var memoryValue = typeof savedMemory === 'number' && Number.isFinite(savedMemory) ? savedMemory : null;
   var historyOpen = Boolean(Storage.getItem('historyOpen', false));
 
+  function resolveInitialTheme() {
+    var savedTheme = Storage.getItem('theme', null);
+    if (savedTheme === 'dark' || savedTheme === 'light') {
+      return savedTheme;
+    }
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      return 'dark';
+    }
+    return 'light';
+  }
+
+  var theme = resolveInitialTheme();
+
   function loadHistory() {
     var raw = Storage.getItem('history', []);
     if (!Array.isArray(raw)) return [];
@@ -96,6 +109,11 @@
       Storage.setItem('historyOpen', historyOpen);
       ui.setHistoryOpen(historyOpen);
     },
+    onToggleTheme: function () {
+      theme = theme === 'dark' ? 'light' : 'dark';
+      Storage.setItem('theme', theme);
+      ui.setTheme(theme);
+    },
     onClearHistoryRequest: function () {
       if (history.length > 0) {
         ui.setHistoryConfirmVisible(true);
@@ -120,6 +138,7 @@
     }
   });
 
+  ui.setTheme(theme);
   ui.setScientificMode(scientificMode);
   ui.setAngleMode(angleMode);
   ui.setMemoryIndicator(memoryValue !== null);
