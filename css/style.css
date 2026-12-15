@@ -641,3 +641,117 @@ body,
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ==========================================================================
+   Responsive Breakpoints
+   ========================================================================== */
+
+@media (max-width: 979px) {
+  .history-backdrop:not([hidden]) {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 40;
+  }
+
+  .history-panel {
+    position: fixed;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    width: min(520px, 100%);
+    max-height: 70vh;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    z-index: 50;
+  }
+}
+
+@media (max-width: 680px) {
+  .calculator.is-scientific {
+    max-width: 440px;
+  }
+
+  .keypad-layout {
+    flex-direction: column;
+  }
+
+  .sci-keypad {
+    flex: none;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+  }
+
+  .key-sci {
+    min-height: 44px;
+    font-size: 0.82rem;
+    border-radius: 12px;
+  }
+}
+
+@media (max-width: 440px) {
+  body {
+    padding: 10px;
+    align-items: flex-start;
+  }
+
+  .calculator {
+    padding: 16px;
+    border-radius: 22px;
+    gap: 14px;
+  }
+
+  .memory-row,
+  .main-keypad {
+    gap: 9px;
+  }
+
+  .key {
+    min-height: 48px;
+    border-radius: 14px;
+    font-size: 1.05rem;
+  }
+
+  .key-mem {
+    min-height: 44px;
+    font-size: 0.78rem;
+  }
+
+  .sci-keypad {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .result {
+    font-size: 1.9rem;
+  }
+}
+
+@media (max-width: 340px) {
+  body {
+    padding: 6px;
+  }
+
+  .calculator {
+    padding: 12px;
+  }
+
+  .top-controls {
+    gap: 5px;
+  }
+
+  .pill-btn {
+    padding: 0 8px;
+    font-size: 0.74rem;
+  }
+
+  .memory-row,
+  .main-keypad {
+    gap: 7px;
+  }
+
+  .key {
+    min-height: 44px;
+    font-size: 0.98rem;
+  }
+}
