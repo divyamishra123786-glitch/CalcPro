@@ -1,0 +1,17 @@
+{
+  "name": "calcpro",
+  "version": "1.0.0",
+  "description": "A modern neumorphic basic and scientific calculator with a custom safe math engine.",
+  "scripts": {
+    "test": "node --test tests/"
+  },
+  "keywords": [
+    "calculator",
+    "scientific-calculator",
+    "neumorphism",
+    "math-parser",
+    "vanilla-js"
+  ],
+  "author": "Divya Mishra",
+  "license": "MIT"
+}
