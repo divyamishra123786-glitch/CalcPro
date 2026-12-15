@@ -9,10 +9,22 @@
   var Storage = window.CalcStorage;
   var UI = window.CalcUI;
 
+  var MAX_HISTORY = 50;
   var scientificMode = Boolean(Storage.getItem('scientific', false));
   var angleMode = Storage.getItem('angleMode', 'deg') === 'rad' ? 'rad' : 'deg';
   var savedMemory = Storage.getItem('memory', null);
   var memoryValue = typeof savedMemory === 'number' && Number.isFinite(savedMemory) ? savedMemory : null;
+  var historyOpen = Boolean(Storage.getItem('historyOpen', false));
+
+  function loadHistory() {
+    var raw = Storage.getItem('history', []);
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(function (item) {
+      return item && typeof item.expression === 'string' && typeof item.result === 'string';
+    }).slice(0, MAX_HISTORY);
+  }
+
+  var history = loadHistory();
 
   function getCurrentNumericValue() {
     var st = ui.getState();
@@ -60,6 +72,14 @@
 
   var ui = UI.createUI({
     engine: Engine,
+    onEvaluateSuccess: function (entry) {
+      history.unshift(entry);
+      if (history.length > MAX_HISTORY) {
+        history.length = MAX_HISTORY;
+      }
+      Storage.setItem('history', history);
+      ui.renderHistory(history);
+    },
     onMemoryAction: handleMemoryAction,
     onToggleMode: function () {
       scientificMode = !scientificMode;
@@ -70,11 +90,40 @@
       angleMode = angleMode === 'deg' ? 'rad' : 'deg';
       Storage.setItem('angleMode', angleMode);
       ui.setAngleMode(angleMode);
+    },
+    onToggleHistory: function () {
+      historyOpen = !historyOpen;
+      Storage.setItem('historyOpen', historyOpen);
+      ui.setHistoryOpen(historyOpen);
+    },
+    onClearHistoryRequest: function () {
+      if (history.length > 0) {
+        ui.setHistoryConfirmVisible(true);
+      }
+    },
+    onClearHistoryConfirm: function () {
+      history = [];
+      Storage.removeItem('history');
+      ui.renderHistory(history);
+      ui.setHistoryConfirmVisible(false);
+    },
+    onClearHistoryCancel: function () {
+      ui.setHistoryConfirmVisible(false);
+    },
+    onHistorySelect: function (item) {
+      ui.loadFromHistory(item);
+      if (window.innerWidth < 980) {
+        historyOpen = false;
+        Storage.setItem('historyOpen', false);
+        ui.setHistoryOpen(false);
+      }
     }
   });
 
   ui.setScientificMode(scientificMode);
   ui.setAngleMode(angleMode);
   ui.setMemoryIndicator(memoryValue !== null);
+  ui.renderHistory(history);
+  ui.setHistoryOpen(historyOpen);
   ui.renderDisplay();
 }());
