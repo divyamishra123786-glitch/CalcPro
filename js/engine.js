@@ -399,11 +399,101 @@
     return ast;
   }
 
+  /**
+   * Evaluates an AST node with the given context.
+   * @param {Object} node
+   * @param {Object} ctx - { angleMode: 'deg'|'rad', ans: number }
+   * @returns {number}
+   */
+  function evaluateAst(node, ctx) {
+    switch (node.type) {
+      case 'NumberLiteral':
+        if (!Number.isFinite(node.value)) {
+          throw new CalcError('Number out of range', 'OVERFLOW');
+        }
+        return node.value;
+
+      case 'UnaryOp': {
+        var val = evaluateAst(node.operand, ctx);
+        return node.op === '-' ? -val : val;
+      }
+
+      case 'PostfixOp': {
+        var operand = evaluateAst(node.operand, ctx);
+        if (node.op === '%') {
+          return operand / 100;
+        }
+        throw new CalcError('Unsupported operator: ' + node.op, 'SYNTAX_ERROR');
+      }
+
+      case 'BinaryOp': {
+        var left = evaluateAst(node.left, ctx);
+        var right;
+
+        // Phone-calculator percentage rule: A + B% = A + (A * B / 100), A - B% = A - (A * B / 100)
+        if ((node.op === '+' || node.op === '-') && node.right.type === 'PostfixOp' && node.right.op === '%') {
+          var pct = evaluateAst(node.right.operand, ctx);
+          right = left * (pct / 100);
+        } else {
+          right = evaluateAst(node.right, ctx);
+        }
+
+        var res;
+        if (node.op === '+') {
+          res = left + right;
+        } else if (node.op === '-') {
+          res = left - right;
+        } else if (node.op === '*') {
+          res = left * right;
+        } else if (node.op === '/') {
+          if (right === 0) {
+            throw new CalcError('Cannot divide by zero', 'DIV_ZERO');
+          }
+          res = left / right;
+        } else if (node.op === '^') {
+          res = Math.pow(left, right);
+          if (Number.isNaN(res)) {
+            throw new CalcError('Result is undefined', 'DOMAIN_ERROR');
+          }
+        } else {
+          throw new CalcError('Unsupported operator: ' + node.op, 'SYNTAX_ERROR');
+        }
+
+        if (!Number.isFinite(res)) {
+          throw new CalcError('Number out of range', 'OVERFLOW');
+        }
+        return res;
+      }
+
+      default:
+        throw new CalcError('Unsupported expression', 'SYNTAX_ERROR');
+    }
+  }
+
+  /**
+   * Evaluates a mathematical expression string and returns the numeric result.
+   * @param {string} expr
+   * @param {Object} [options]
+   * @returns {number}
+   */
+  function evaluate(expr, options) {
+    var opts = options || {};
+    var ctx = {
+      angleMode: opts.angleMode === 'rad' ? 'rad' : 'deg',
+      ans: typeof opts.ans === 'number' && Number.isFinite(opts.ans) ? opts.ans : 0
+    };
+    var tokens = tokenize(expr);
+    var ast = parse(tokens, { autoClose: opts.autoClose !== false });
+    return evaluateAst(ast, ctx);
+  }
+
   return {
     TokenType: TokenType,
     CalcError: CalcError,
     tokenize: tokenize,
     insertImplicitMultiplication: insertImplicitMultiplication,
-    parse: parse
+    parse: parse,
+    evaluateAst: evaluateAst,
+    evaluate: evaluate
   };
 }));
