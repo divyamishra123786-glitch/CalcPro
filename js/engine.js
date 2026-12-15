@@ -606,6 +606,73 @@
     return evaluateAst(ast, ctx);
   }
 
+  /**
+   * Rounds a number to 12 significant digits to eliminate IEEE-754 noise
+   * (e.g., 0.1 + 0.2 -> 0.3) and normalizes -0 to 0.
+   * @param {number} num
+   * @returns {number}
+   */
+  function cleanFloat(num) {
+    if (!Number.isFinite(num)) return num;
+    if (num === 0) return 0;
+    var rounded = Number(num.toPrecision(12));
+    return rounded === 0 ? 0 : rounded;
+  }
+
+  /**
+   * Formats a cleaned number for display with standard thousands separators
+   * or scientific notation for very large / very small values.
+   * Also returns the raw ungrouped string for copying.
+   * @param {number} num
+   * @returns {{ value: number, raw: string, formatted: string }}
+   */
+  function formatResult(num) {
+    if (!Number.isFinite(num)) {
+      throw new CalcError('Number out of range', 'OVERFLOW');
+    }
+
+    var cleaned = cleanFloat(num);
+    var absVal = Math.abs(cleaned);
+    var raw = String(cleaned);
+    var formatted;
+
+    if (cleaned !== 0 && (absVal >= 1e15 || absVal < 1e-6)) {
+      var expStr = cleaned.toExponential(8);
+      // Strip unnecessary trailing zeros in mantissa: 1.23450000e+21 -> 1.2345e+21
+      expStr = expStr.replace(/(\.\d*?[1-9])0+e/, '$1e').replace(/\.0+e/, 'e');
+      formatted = expStr;
+      raw = expStr;
+    } else {
+      var parts = raw.split('.');
+      var intPart = parts[0];
+      var decPart = parts[1];
+      var sign = '';
+      if (intPart[0] === '-') {
+        sign = '-';
+        intPart = intPart.slice(1);
+      }
+      var grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      formatted = sign + grouped + (decPart !== undefined ? '.' + decPart : '');
+    }
+
+    return {
+      value: cleaned,
+      raw: raw,
+      formatted: formatted
+    };
+  }
+
+  /**
+   * Evaluates an expression and returns the cleaned & formatted result object.
+   * @param {string} expr
+   * @param {Object} [options]
+   * @returns {{ value: number, raw: string, formatted: string }}
+   */
+  function evaluateAndFormat(expr, options) {
+    var val = evaluate(expr, options);
+    return formatResult(val);
+  }
+
   return {
     TokenType: TokenType,
     CalcError: CalcError,
@@ -613,6 +680,9 @@
     insertImplicitMultiplication: insertImplicitMultiplication,
     parse: parse,
     evaluateAst: evaluateAst,
-    evaluate: evaluate
+    evaluate: evaluate,
+    cleanFloat: cleanFloat,
+    formatResult: formatResult,
+    evaluateAndFormat: evaluateAndFormat
   };
 }));
