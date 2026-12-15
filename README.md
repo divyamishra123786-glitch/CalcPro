@@ -80,14 +80,6 @@ npm test
 | `s` | Toggle Scientific mode |
 | `h` | Toggle History panel |
 | `Ctrl+C` | Copy raw result (when no text is selected) |
-
-## Screenshots
-
-- Light Mode: `assets/screenshot-light.png`
-- Dark Mode: `assets/screenshot-dark.png`
-- Scientific Mode: `assets/screenshot-scientific.png`
-- Mobile (320px): `assets/screenshot-mobile.png`
-
 ## Future Improvements
 
 - Unit converter (length, weight, temperature, currency)
