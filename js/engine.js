@@ -400,6 +400,107 @@
   }
 
   /**
+   * Computes n! for non-negative integers up to 170.
+   * @param {number} n
+   * @returns {number}
+   */
+  function factorial(n) {
+    if (n < 0 || !Number.isInteger(n)) {
+      throw new CalcError('Factorial requires a non-negative integer', 'DOMAIN_ERROR');
+    }
+    if (n > 170) {
+      throw new CalcError('Factorial input too large (max 170)', 'DOMAIN_ERROR');
+    }
+    var result = 1;
+    for (var i = 2; i <= n; i++) {
+      result *= i;
+    }
+    return result;
+  }
+
+  /**
+   * Evaluates a named scientific function.
+   * @param {string} name
+   * @param {number} arg
+   * @param {Object} ctx
+   * @returns {number}
+   */
+  function evaluateFunction(name, arg, ctx) {
+    var isDeg = ctx.angleMode === 'deg';
+    var rad = isDeg ? (arg * Math.PI) / 180 : arg;
+    var res;
+
+    switch (name) {
+      case 'sin':
+        res = Math.sin(rad);
+        if (Math.abs(arg) > 1e-6 && Math.abs(res) < 1e-12) res = 0;
+        return res;
+
+      case 'cos':
+        res = Math.cos(rad);
+        if (Math.abs(arg) > 1e-6 && Math.abs(res) < 1e-12) res = 0;
+        return res;
+
+      case 'tan':
+        if (isDeg) {
+          var mod = ((arg % 180) + 180) % 180;
+          if (Math.abs(mod - 90) < 1e-10) {
+            throw new CalcError('Undefined for this angle', 'DOMAIN_ERROR');
+          }
+        } else {
+          if (Math.abs(Math.cos(rad)) < 1e-12) {
+            throw new CalcError('Undefined for this angle', 'DOMAIN_ERROR');
+          }
+        }
+        res = Math.tan(rad);
+        if (Math.abs(arg) > 1e-6 && Math.abs(res) < 1e-12) res = 0;
+        return res;
+
+      case 'asin':
+        if (arg < -1 || arg > 1) {
+          throw new CalcError('Input must be between -1 and 1', 'DOMAIN_ERROR');
+        }
+        res = Math.asin(arg);
+        return isDeg ? (res * 180) / Math.PI : res;
+
+      case 'acos':
+        if (arg < -1 || arg > 1) {
+          throw new CalcError('Input must be between -1 and 1', 'DOMAIN_ERROR');
+        }
+        res = Math.acos(arg);
+        return isDeg ? (res * 180) / Math.PI : res;
+
+      case 'atan':
+        res = Math.atan(arg);
+        return isDeg ? (res * 180) / Math.PI : res;
+
+      case 'ln':
+        if (arg <= 0) {
+          throw new CalcError('Logarithm requires a positive number', 'DOMAIN_ERROR');
+        }
+        return Math.log(arg);
+
+      case 'log':
+        if (arg <= 0) {
+          throw new CalcError('Logarithm requires a positive number', 'DOMAIN_ERROR');
+        }
+        return Math.log10(arg);
+
+      case 'sqrt':
+        if (arg < 0) {
+          throw new CalcError('Cannot take square root of a negative number', 'DOMAIN_ERROR');
+        }
+        return Math.sqrt(arg);
+
+      case 'abs':
+        return Math.abs(arg);
+
+      default:
+        throw new CalcError('Unknown function: ' + name, 'UNKNOWN_SYMBOL');
+    }
+  }
+
+  /**
    * Evaluates an AST node with the given context.
    * @param {Object} node
    * @param {Object} ctx - { angleMode: 'deg'|'rad', ans: number }
@@ -413,6 +514,21 @@
         }
         return node.value;
 
+      case 'Constant':
+        if (node.name === 'pi') return Math.PI;
+        if (node.name === 'e') return Math.E;
+        if (node.name === 'ans') return ctx.ans;
+        throw new CalcError('Unknown constant: ' + node.name, 'UNKNOWN_SYMBOL');
+
+      case 'FunctionCall': {
+        var fnArg = evaluateAst(node.arg, ctx);
+        var fnRes = evaluateFunction(node.name, fnArg, ctx);
+        if (!Number.isFinite(fnRes)) {
+          throw new CalcError('Number out of range', 'OVERFLOW');
+        }
+        return fnRes;
+      }
+
       case 'UnaryOp': {
         var val = evaluateAst(node.operand, ctx);
         return node.op === '-' ? -val : val;
@@ -422,6 +538,9 @@
         var operand = evaluateAst(node.operand, ctx);
         if (node.op === '%') {
           return operand / 100;
+        }
+        if (node.op === '!') {
+          return factorial(operand);
         }
         throw new CalcError('Unsupported operator: ' + node.op, 'SYNTAX_ERROR');
       }
